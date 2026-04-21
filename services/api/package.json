@@ -1,0 +1,46 @@
+{
+  "name": "@builder/api",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@builder/ai-core": "workspace:*",
+    "@builder/agents": "workspace:*",
+    "@builder/auth": "workspace:*",
+    "@builder/billing": "workspace:*",
+    "@builder/deploy": "workspace:*",
+    "@builder/desktop-bridge": "workspace:*",
+    "@builder/jobs": "workspace:*",
+    "@builder/marketplace": "workspace:*",
+    "@builder/rag": "workspace:*",
+    "@builder/shared-types": "workspace:*",
+    "@builder/workspace": "workspace:*",
+    "@fastify/cors": "^9.0.0",
+    "@fastify/jwt": "^8.0.0",
+    "@fastify/websocket": "^9.0.0",
+    "@prisma/client": "^5.12.0",
+    "bcryptjs": "^2.4.3",
+    "bullmq": "^5.7.0",
+    "dotenv": "^16.4.0",
+    "fastify": "^4.26.0",
+    "fastify-plugin": "^4.5.0",
+    "ioredis": "^5.3.0",
+    "jose": "^5.2.0",
+    "zod": "^3.22.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.11.0",
+    "prisma": "^5.12.0",
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0"
+  }
+}

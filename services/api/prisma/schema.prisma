@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  name          String
+  avatarUrl     String?
+  emailVerified Boolean   @default(false)
+  passwordHash  String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  workspaces    Workspace[]
+  sessions      Session[]
+  aiConnections AIConnection[]
+  activity      Activity[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  ownerId   String
+  plan      String   @default("free")
+  settings  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  owner     User      @relation(fields: [ownerId], references: [id])
+  projects  Project[]
+  members   WorkspaceMember[]
+  invitations Invitation[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String   @default("editor")
+  joinedAt    DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+}
+
+model Session {
+  id            String   @id @default(uuid())
+  userId        String
+  deviceType    String
+  deviceName    String
+  ipAddress     String
+  userAgent     String
+  refreshToken  String   @unique
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AIConnection {
+  id          String   @id @default(uuid())
+  userId      String
+  providerId  String
+  authMethod  String
+  credentials Json
+  config      Json     @default("{}")
+  status      String   @default("active")
+  lastUsedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, providerId])
+}
+
+model Project {
+  id          String   @id @default(uuid())
+  workspaceId String
+  name        String
+  description String?
+  type        String
+  blueprint   Json?
+  status      String   @default("draft")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdBy   String
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  files       ProjectFile[]
+  memories    WorkspaceMemory[]
+  deployments Deployment[]
+  comments    Comment[]
+  activities  Activity[]
+}
+
+model ProjectFile {
+  id        String   @id @default(uuid())
+  projectId String
+  path      String
+  content   String
+  language  String
+  sizeBytes Int
+  checksum  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions  FileVersion[]
+
+  @@unique([projectId, path])
+}
+
+model FileVersion {
+  id          String   @id @default(uuid())
+  fileId      String
+  content     String
+  checksum    String
+  commitMessage String?
+  createdAt   DateTime @default(now())
+  createdBy   String
+
+  file ProjectFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+}
+
+model WorkspaceMemory {
+  id        String   @id @default(uuid())
+  projectId String
+  type      String
+  content   String
+  metadata  Json     @default("{}")
+  embeddingId String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Deployment {
+  id          String   @id @default(uuid())
+  projectId   String
+  target      String
+  githubRepo  String?
+  branch      String   @default("main")
+  buildCommand String?
+  outputDir   String?
+  envVars     Json     @default("{}")
+  customDomain String?
+  sslEnabled  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  runs    DeploymentRun[]
+}
+
+model DeploymentRun {
+  id          String   @id @default(uuid())
+  configId    String
+  status      String   @default("pending")
+  logs        Json     @default("[]")
+  startedAt   DateTime @default(now())
+  completedAt DateTime?
+  url         String?
+  version     String
+
+  config Deployment @relation(fields: [configId], references: [id], onDelete: Cascade)
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  projectId String
+  targetType String
+  targetId  String
+  authorId  String
+  content   String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Activity {
+  id         String   @id @default(uuid())
+  projectId  String?
+  actorId    String
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  actor User    @relation(fields: [actorId], references: [id])
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model DesktopNode {
+  nodeId      String   @id @default(uuid())
+  userId      String
+  deviceName  String
+  platform    String
+  version     String
+  status      String   @default("offline")
+  capabilities Json    @default("[]")
+  localAddresses Json  @default("[]")
+  lastSeenAt  DateTime @default(now())
+  registeredAt DateTime @default(now())
+}
+
+model Invitation {
+  id          String   @id @default(uuid())
+  workspaceId String
+  email       String
+  role        String   @default("editor")
+  invitedBy   String
+  status      String   @default("pending")
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+}
